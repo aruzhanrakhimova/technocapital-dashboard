@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=3840, initial-scale=1.0">
+<title>АО «ТехноКапитал» — Корпоративный дашборд</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #0d1526;
+    --panel2: #111827;
+    --blue: #1a4fa8;
+    --blue2: #2a78d6;
+    --green: #3db87a;
+    --red: #c03a3a;
+    --yellow: #e6b800;
+    --muted: #5a7ab0;
+    --text: #e8eaf0;
+    --text2: #c0cce0;
+    --border: rgba(42,120,214,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── LAYOUT ── */
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* HEADER */
+  #header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2vw;
+    height: 11vh;
+    background: linear-gradient(90deg, #07101f 0%, #0d1526 50%, #07101f 100%);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 1vw;
+  }
+  .logo-block { display: flex; align-items: center; gap: 1.2vw; min-width: 22vw; }
+  .logo-icon {
+    width: 5.5vh; height: 5.5vh;
+    background: linear-gradient(135deg, var(--blue2), var(--blue));
+    border-radius: 0.8vh;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.6vh; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .logo-text h1 { font-size: 2.2vh; font-weight: 700; letter-spacing: 0.05em; color: var(--text); }
+  .logo-text p { font-size: 1.35vh; color: var(--muted); margin-top: 0.2vh; }
+
+  /* KPI TICKER */
+  #kpi-ticker {
+    display: flex; gap: 2vw; align-items: center;
+    flex: 1; justify-content: center;
+  }
+  .kpi-item {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0.8vh 1.6vw;
+    background: rgba(26,79,168,0.15);
+    border: 1px solid rgba(42,120,214,0.25);
+    border-radius: 0.8vh;
+    min-width: 10vw;
+  }
+  .kpi-label { font-size: 1.1vh; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.3vh; }
+  .kpi-value { font-size: 2.4vh; font-weight: 700; color: var(--blue2); }
+  .kpi-sub { font-size: 1vh; color: var(--muted); margin-top: 0.2vh; }
+
+  /* CLOCK */
+  #clock-block { display: flex; flex-direction: column; align-items: flex-end; min-width: 18vw; }
+  #clock { font-size: 3.4vh; font-weight: 300; color: var(--text); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+  #date-str { font-size: 1.4vh; color: var(--text2); margin-top: 0.3vh; text-align: right; }
+
+  /* MAIN CONTENT */
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  /* ZONES */
+  .zone {
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    padding: 1.2vh 1.2vw;
+    overflow: hidden;
+  }
+  #zone-a { width: 25%; border-right: 1px solid var(--border); }
+  #zone-b { width: 50%; border-right: 1px solid var(--border); }
+  #zone-c { width: 25%; }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 1vh;
+    padding: 1.3vh 1.4vw;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-title {
+    font-size: 1.15vh;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--blue2);
+    margin-bottom: 1vh;
+    display: flex; align-items: center; gap: 0.6vw;
+    flex-shrink: 0;
+  }
+  .panel-title .dot {
+    width: 0.7vh; height: 0.7vh;
+    border-radius: 50%;
+    background: var(--blue2);
+    flex-shrink: 0;
+  }
+
+  /* ── ZONE A ── */
+  #zone-a { gap: 1vh; }
+  #panel-leadership { flex: 1.1; }
+  #panel-employees  { flex: 1; }
+
+  /* Leadership */
+  .leader-section-label {
+    font-size: 0.95vh; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.12em; margin: 0.6vh 0 0.6vh;
+  }
+  .leader-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0.7vh;
+  }
+  .leader-card {
+    display: flex; align-items: center; gap: 0.8vw;
+    padding: 0.6vh 0.8vw;
+    background: rgba(42,120,214,0.07);
+    border: 1px solid rgba(42,120,214,0.15);
+    border-radius: 0.7vh;
+  }
+  .avatar {
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff;
+    background: var(--blue);
+    font-size: 1.2vh;
+  }
+  .avatar.sz-m { width: 3.8vh; height: 3.8vh; }
+  .avatar.sz-s { width: 3vh; height: 3vh; font-size: 1vh; }
+  .avatar.ceo { background: linear-gradient(135deg, #1a4fa8, #2a78d6); }
+  .avatar.cfo { background: linear-gradient(135deg, #0f4c75, #1b6ca8); }
+  .avatar.cto { background: linear-gradient(135deg, #1a3a6b, #2a5fa8); }
+  .avatar.chro { background: linear-gradient(135deg, #3a1a8b, #6a3ad6); }
+  .avatar.board { background: linear-gradient(135deg, #1a5a3a, #3db87a); border: 1px solid rgba(61,184,122,0.4); }
+  .avatar.gold { box-shadow: 0 0 0 2px #f0b429; }
+  .leader-info .name { font-size: 1.05vh; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .leader-info .role { font-size: 0.85vh; color: var(--muted); }
+  .badge {
+    display: inline-block; padding: 0.15vh 0.4vw;
+    border-radius: 0.4vh; font-size: 0.75vh; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em; margin-left: 0.3vw;
+  }
+  .badge.ceo-b { background: rgba(42,120,214,0.25); color: var(--blue2); }
+  .badge.board-b { background: rgba(61,184,122,0.2); color: var(--green); }
+
+  /* Board row */
+  .board-row {
+    display: flex; align-items: center; gap: 0.7vw;
+    padding: 0.5vh 0.8vw;
+    background: rgba(61,184,122,0.05);
+    border: 1px solid rgba(61,184,122,0.12);
+    border-radius: 0.7vh;
+    margin-bottom: 0.4vh;
+  }
+  .board-info .name { font-size: 0.95vh; font-weight: 600; color: var(--text); }
+  .board-info .role { font-size: 0.8vh; color: var(--muted); }
+
+  /* Best employees */
+  .emp-card {
+    display: flex; align-items: center; gap: 0.8vw;
+    padding: 0.7vh 0.8vw;
+    background: rgba(42,120,214,0.06);
+    border: 1px solid rgba(42,120,214,0.13);
+    border-radius: 0.8vh;
+    margin-bottom: 0.5vh;
+    position: relative;
+  }
+  .emp-rank {
+    font-size: 1.4vh; font-weight: 800; color: var(--muted);
+    min-width: 1.4vw; text-align: center;
+  }
+  .emp-rank.rank1 { color: #f0b429; font-size: 1.6vh; }
+  .emp-info .name { font-size: 1vh; font-weight: 600; }
+  .emp-info .dept { font-size: 0.82vh; color: var(--muted); }
+  .emp-info .achievement { font-size: 0.8vh; color: var(--text2); margin-top: 0.2vh; }
+  .emp-tag {
+    margin-left: auto; padding: 0.2vh 0.5vw;
+    border-radius: 0.4vh; font-size: 0.75vh; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .tag-mvp { background: rgba(240,180,41,0.2); color: #f0b429; }
+  .tag-sales { background: rgba(42,120,214,0.2); color: var(--blue2); }
+  .tag-service { background: rgba(61,184,122,0.2); color: var(--green); }
+  .tag-eff { background: rgba(160,100,220,0.2); color: #b07adc; }
+
+  /* ── ZONE B ── */
+  #panel-about { flex: 0.85; }
+  #panel-news { flex: 1.1; }
+  #panel-announcements { flex: 1.05; }
+
+  /* About */
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0.4vh 1.5vw; margin-bottom: 0.8vh;
+  }
+  .about-item { font-size: 0.9vh; }
+  .about-item span { color: var(--muted); }
+  .about-item strong { color: var(--text2); }
+  .mission-block {
+    border-left: 3px solid var(--blue2);
+    padding-left: 0.8vw;
+    margin: 0.6vh 0;
+    font-size: 0.92vh; color: var(--text2); font-style: italic; line-height: 1.5;
+  }
+  .values-row { display: flex; flex-wrap: wrap; gap: 0.5vh; margin-top: 0.5vh; }
+  .value-pill {
+    display: flex; align-items: center; gap: 0.3vw;
+    padding: 0.25vh 0.7vw;
+    border-radius: 2vh; font-size: 0.8vh; font-weight: 600;
+  }
+  .vp-innov { background: rgba(42,120,214,0.2); color: var(--blue2); border: 1px solid rgba(42,120,214,0.3); }
+  .vp-trust { background: rgba(61,184,122,0.2); color: var(--green); border: 1px solid rgba(61,184,122,0.3); }
+  .vp-team  { background: rgba(160,100,220,0.2); color: #b07adc; border: 1px solid rgba(160,100,220,0.3); }
+  .vp-esg   { background: rgba(230,184,0,0.15); color: var(--yellow); border: 1px solid rgba(230,184,0,0.3); }
+
+  /* News */
+  .news-item {
+    display: flex; align-items: flex-start; gap: 0.8vw;
+    padding: 0.65vh 0; border-bottom: 1px solid rgba(42,120,214,0.1);
+  }
+  .news-item:last-child { border-bottom: none; }
+  .sentiment-dot {
+    width: 0.65vh; height: 0.65vh; border-radius: 50%;
+    flex-shrink: 0; margin-top: 0.5vh;
+  }
+  .s-pos { background: var(--green); }
+  .s-neu { background: var(--muted); }
+  .s-neg { background: var(--red); }
+  .news-body { flex: 1; }
+  .news-source { font-size: 0.78vh; color: var(--muted); }
+  .news-title { font-size: 0.95vh; font-weight: 600; color: var(--text); margin: 0.2vh 0; line-height: 1.4; }
+  .news-desc { font-size: 0.8vh; color: var(--text2); line-height: 1.4; }
+  .news-meta { display: flex; align-items: center; gap: 0.8vw; margin-top: 0.3vh; }
+  .sent-badge { font-size: 0.72vh; padding: 0.1vh 0.4vw; border-radius: 0.3vh; font-weight: 600; }
+  .sb-pos { background: rgba(61,184,122,0.15); color: var(--green); }
+  .sb-neu { background: rgba(90,122,176,0.15); color: var(--muted); }
+  .sb-neg { background: rgba(192,58,58,0.15); color: var(--red); }
+
+  /* Announcements */
+  .ann-item {
+    display: flex; gap: 0.7vw; align-items: flex-start;
+    padding: 0.7vh 0.8vw; border-radius: 0.7vh;
+    margin-bottom: 0.5vh;
+    border-left: 3px solid transparent;
+  }
+  .ann-urgent   { background: rgba(192,58,58,0.1); border-left-color: var(--red); }
+  .ann-info     { background: rgba(42,120,214,0.1); border-left-color: var(--blue2); }
+  .ann-positive { background: rgba(61,184,122,0.1); border-left-color: var(--green); }
+  .ann-reminder { background: rgba(230,184,0,0.1); border-left-color: var(--yellow); }
+  .ann-icon { font-size: 1.3vh; flex-shrink: 0; margin-top: 0.1vh; }
+  .ann-content { flex: 1; }
+  .ann-title { font-size: 0.95vh; font-weight: 600; }
+  .ann-urgent .ann-title   { color: #e05a5a; }
+  .ann-info .ann-title     { color: var(--blue2); }
+  .ann-positive .ann-title { color: var(--green); }
+  .ann-reminder .ann-title { color: var(--yellow); }
+  .ann-text { font-size: 0.82vh; color: var(--text2); margin-top: 0.2vh; line-height: 1.4; }
+  .ann-time { font-size: 0.72vh; color: var(--muted); margin-top: 0.25vh; }
+
+  /* ── ZONE C ── */
+  #panel-strategy { flex: 1.2; }
+  #panel-onboarding { flex: 1.05; }
+
+  /* Strategy */
+  .strategy-item { margin-bottom: 0.85vh; }
+  .strat-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 0.35vh;
+  }
+  .strat-num { font-size: 1.6vh; font-weight: 800; color: rgba(42,120,214,0.4); margin-right: 0.4vw; }
+  .strat-title { font-size: 0.9vh; font-weight: 600; color: var(--text); flex: 1; }
+  .strat-pct { font-size: 1vh; font-weight: 700; color: var(--blue2); }
+  .strat-sub { font-size: 0.78vh; color: var(--muted); margin-bottom: 0.35vh; }
+  .progress-bar {
+    height: 0.5vh; background: rgba(42,120,214,0.15);
+    border-radius: 1vh; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 1vh; transition: width 1s ease; }
+  .pf-blue  { background: linear-gradient(90deg, var(--blue), var(--blue2)); }
+  .pf-green { background: linear-gradient(90deg, #1a8b5a, var(--green)); }
+  .pf-yellow{ background: linear-gradient(90deg, #a07a00, var(--yellow)); }
+  .pf-purple{ background: linear-gradient(90deg, #5a1a9b, #a060e0); }
+
+  .chart-wrap { position: relative; height: 12vh; margin-top: 0.8vh; }
+
+  /* Onboarding */
+  .onboard-step {
+    display: flex; align-items: flex-start; gap: 0.7vw;
+    margin-bottom: 0.55vh;
+  }
+  .step-num {
+    width: 2.2vh; height: 2.2vh; border-radius: 50%;
+    background: var(--blue); color: #fff;
+    font-size: 0.85vh; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 0.1vh;
+  }
+  .step-body .step-title { font-size: 0.9vh; font-weight: 600; color: var(--text); }
+  .step-body .step-desc { font-size: 0.78vh; color: var(--muted); }
+
+  .contacts-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.5vh;
+    margin-top: 0.8vh; padding-top: 0.8vh;
+    border-top: 1px solid var(--border);
+  }
+  .contact-item { font-size: 0.82vh; }
+  .contact-item span { color: var(--muted); }
+  .contact-item strong { color: var(--blue2); }
+
+  /* ── TICKER ── */
+  #ticker {
+    height: 4.5vh;
+    background: linear-gradient(90deg, #07101f, #0d1526, #07101f);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .ticker-label {
+    background: var(--blue); color: #fff;
+    font-size: 1vh; font-weight: 700; letter-spacing: 0.1em;
+    padding: 0 1.5vw; height: 100%;
+    display: flex; align-items: center; flex-shrink: 0;
+    text-transform: uppercase;
+  }
+  .ticker-track-wrap { flex: 1; overflow: hidden; position: relative; }
+  .ticker-track {
+    display: flex; white-space: nowrap;
+    animation: ticker-scroll 40s linear infinite;
+    will-change: transform;
+  }
+  .ticker-item {
+    display: inline-flex; align-items: center; gap: 0.4vw;
+    font-size: 1vh; color: var(--text2); margin-right: 5vw;
+  }
+  .ticker-item .t-icon { color: var(--blue2); }
+  .ticker-item .t-sep { color: var(--muted); margin: 0 0.5vw; }
+  @keyframes ticker-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ── MISC ── */
+  .section-divider {
+    height: 1px; background: var(--border); margin: 0.4vh 0;
+  }
+  .live-dot {
+    width: 0.6vh; height: 0.6vh; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+    display: inline-block; margin-right: 0.4vw;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* scrollbar hidden */
+  ::-webkit-scrollbar { display: none; }
+
+  /* Events countdown */
+  .event-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.4vh 0; border-bottom: 1px solid rgba(42,120,214,0.08);
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-name { font-size: 0.85vh; color: var(--text2); }
+  .event-countdown { font-size: 0.85vh; font-weight: 700; color: var(--blue2); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════ HEADER ══════════ -->
+  <header id="header">
+    <div class="logo-block">
+      <div class="logo-icon">ТК</div>
+      <div class="logo-text">
+        <h1>АО «ТехноКапитал»</h1>
+        <p>Корпоративный информационный портал</p>
+      </div>
+    </div>
+
+    <div id="kpi-ticker">
+      <div class="kpi-item">
+        <div class="kpi-label">Сотрудники</div>
+        <div class="kpi-value" id="kpi-emp">2 847</div>
+        <div class="kpi-sub">активных</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Выручка</div>
+        <div class="kpi-value" id="kpi-rev">84.3 млрд ₸</div>
+        <div class="kpi-sub">с начала года</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Проекты</div>
+        <div class="kpi-value" id="kpi-proj">127</div>
+        <div class="kpi-sub">в работе</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">NPS</div>
+        <div class="kpi-value" id="kpi-nps">74</div>
+        <div class="kpi-sub">вовлечённость</div>
+      </div>
+    </div>
+
+    <div id="clock-block">
+      <div id="clock">00:00:00</div>
+      <div id="date-str">Загрузка...</div>
+    </div>
+  </header>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <div id="main">
+
+    <!-- ── ZONE A ── -->
+    <div class="zone" id="zone-a">
+
+      <!-- Leadership -->
+      <div class="panel" id="panel-leadership">
+        <div class="panel-title"><div class="dot"></div>Руководство и Совет директоров</div>
+
+        <div class="leader-section-label">Исполнительный комитет</div>
+        <div class="leader-grid">
+          <div class="leader-card">
+            <div class="avatar sz-m ceo">АН</div>
+            <div class="leader-info">
+              <div class="name">Алибек Нурланов <span class="badge ceo-b">CEO</span></div>
+              <div class="role">Генеральный директор</div>
+            </div>
+          </div>
+          <div class="leader-card">
+            <div class="avatar sz-m cfo">ДМ</div>
+            <div class="leader-info">
+              <div class="name">Динара Муратова</div>
+              <div class="role">CFO · Финансы</div>
+            </div>
+          </div>
+          <div class="leader-card">
+            <div class="avatar sz-m cto">РА</div>
+            <div class="leader-info">
+              <div class="name">Руслан Ахметов</div>
+              <div class="role">CTO · Технологии</div>
+            </div>
+          </div>
+          <div class="leader-card">
+            <div class="avatar sz-m chro">АС</div>
+            <div class="leader-info">
+              <div class="name">Айгерим Сейткали</div>
+              <div class="role">CHRO · HR</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="leader-section-label">Совет директоров</div>
+
+        <div class="board-row">
+          <div class="avatar sz-s board">КБ</div>
+          <div class="board-info">
+            <div class="name">Касым Бекенов <span class="badge board-b">СД</span></div>
+            <div class="role">Председатель Совета директоров</div>
+          </div>
+        </div>
+        <div class="board-row">
+          <div class="avatar sz-s board">МА</div>
+          <div class="board-info">
+            <div class="name">Марат Асылбеков</div>
+            <div class="role">Независимый директор</div>
+          </div>
+        </div>
+        <div class="board-row">
+          <div class="avatar sz-s board">ЗН</div>
+          <div class="board-info">
+            <div class="name">Зарина Нурмагамбетова</div>
+            <div class="role">Независимый директор · ESG</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Best employees -->
+      <div class="panel" id="panel-employees">
+        <div class="panel-title"><div class="dot"></div>Лучшие сотрудники · Июнь 2026</div>
+
+        <div class="emp-card">
+          <div class="emp-rank rank1">🥇</div>
+          <div class="avatar sz-m gold" style="background:linear-gradient(135deg,#7c5200,#f0b429);border:2px solid #f0b429;">СЖ</div>
+          <div class="emp-info">
+            <div class="name">Санжар Жаксыбеков</div>
+            <div class="dept">Отдел продаж</div>
+            <div class="achievement">Перевыполнил план на 187%</div>
+          </div>
+          <div class="emp-tag tag-mvp">MVP</div>
+        </div>
+
+        <div class="emp-card">
+          <div class="emp-rank">2</div>
+          <div class="avatar sz-m" style="background:linear-gradient(135deg,#1a4fa8,#2a78d6);">АК</div>
+          <div class="emp-info">
+            <div class="name">Айдана Кенжебаева</div>
+            <div class="dept">Клиентский сервис</div>
+            <div class="achievement">NPS клиентов +22 пункта</div>
+          </div>
+          <div class="emp-tag tag-service">Сервис</div>
+        </div>
+
+        <div class="emp-card">
+          <div class="emp-rank">3</div>
+          <div class="avatar sz-m" style="background:linear-gradient(135deg,#0f4c75,#1b6ca8);">ТИ</div>
+          <div class="emp-info">
+            <div class="name">Тимур Исаков</div>
+            <div class="dept">Технологии</div>
+            <div class="achievement">Автоматизация — −40% трудозатрат</div>
+          </div>
+          <div class="emp-tag tag-eff">Эффективность</div>
+        </div>
+
+        <div class="emp-card">
+          <div class="emp-rank">4</div>
+          <div class="avatar sz-m" style="background:linear-gradient(135deg,#1a5a3a,#3db87a);">МТ</div>
+          <div class="emp-info">
+            <div class="name">Молдир Тулегенова</div>
+            <div class="dept">Региональные продажи</div>
+            <div class="achievement">Закрыла 3 ключевых партнёра</div>
+          </div>
+          <div class="emp-tag tag-sales">Продажи</div>
+        </div>
+      </div>
+
+    </div><!-- /zone-a -->
+
+    <!-- ── ZONE B ── -->
+    <div class="zone" id="zone-b">
+
+      <!-- About -->
+      <div class="panel" id="panel-about">
+        <div class="panel-title"><div class="dot"></div>О компании · АО «ТехноКапитал»</div>
+        <div class="about-grid">
+          <div class="about-item"><span>Основана: </span><strong>2008 г.</strong></div>
+          <div class="about-item"><span>Отрасль: </span><strong>Финансовые технологии</strong></div>
+          <div class="about-item"><span>Штаб-квартира: </span><strong>Алматы, Казахстан</strong></div>
+          <div class="about-item"><span>Биржевой тикер: </span><strong>TKAP · KASE</strong></div>
+          <div class="about-item"><span>Офисы: </span><strong>12 в 4 странах</strong></div>
+          <div class="about-item"><span>Рейтинг: </span><strong>BB+ (Fitch) · Стабильный</strong></div>
+        </div>
+        <div class="mission-block">
+          «Мы создаём финансовые технологии, которые делают бизнес прозрачным, а людей — свободными от рутины. Наша цель — цифровое будущее Казахстана и всей Центральной Азии.»
+        </div>
+        <div class="values-row">
+          <span class="value-pill vp-innov">💡 Инновации</span>
+          <span class="value-pill vp-trust">🤝 Доверие</span>
+          <span class="value-pill vp-team">🧩 Команда</span>
+          <span class="value-pill vp-esg">🌿 ESG</span>
+        </div>
+      </div>
+
+      <!-- News -->
+      <div class="panel" id="panel-news">
+        <div class="panel-title">
+          <div class="dot"></div>
+          Новости компании в СМИ
+          <span class="live-dot" style="margin-left:auto;"></span>
+          <span style="font-size:0.8vh;color:var(--green);font-weight:400;text-transform:none;letter-spacing:0;">обновлено</span>
+        </div>
+
+        <div class="news-item">
+          <div class="sentiment-dot s-pos"></div>
+          <div class="news-body">
+            <div class="news-source">Forbes Kazakhstan · 29 июн 2026, 10:42</div>
+            <div class="news-title">ТехноКапитал вошёл в топ-5 финтех-компаний Центральной Азии по итогам первого полугодия</div>
+            <div class="news-desc">Аналитики отмечают устойчивый рост выручки и расширение продуктовой линейки на рынках Узбекистана и Кыргызстана.</div>
+            <div class="news-meta"><span class="sent-badge sb-pos">✦ Позитивно</span><span style="font-size:0.72vh;color:var(--muted);">forbes.kz</span></div>
+          </div>
+        </div>
+
+        <div class="news-item">
+          <div class="sentiment-dot s-pos"></div>
+          <div class="news-body">
+            <div class="news-source">Kapital.kz · 28 июн 2026, 15:17</div>
+            <div class="news-title">АО «ТехноКапитал» привлекло $12 млн в раунде Series B для масштабирования платформы</div>
+            <div class="news-desc">Инвестиции направят на развитие AI-модуля аналитики и открытие регионального хаба в Ташкенте.</div>
+            <div class="news-meta"><span class="sent-badge sb-pos">✦ Позитивно</span><span style="font-size:0.72vh;color:var(--muted);">kapital.kz</span></div>
+          </div>
+        </div>
+
+        <div class="news-item">
+          <div class="sentiment-dot s-neu"></div>
+          <div class="news-body">
+            <div class="news-source">Tengrinews · 27 июн 2026, 09:05</div>
+            <div class="news-title">KASE: котировки TKAP стабилизировались после волатильности на прошлой неделе</div>
+            <div class="news-desc">Акции компании торгуются в диапазоне 2 840–2 910 тенге. Объём торгов в среднем по рынку.</div>
+            <div class="news-meta"><span class="sent-badge sb-neu">◆ Нейтрально</span><span style="font-size:0.72vh;color:var(--muted);">tengrinews.kz</span></div>
+          </div>
+        </div>
+
+        <div class="news-item">
+          <div class="sentiment-dot s-pos"></div>
+          <div class="news-body">
+            <div class="news-source">Profit.kz · 26 июн 2026, 14:30</div>
+            <div class="news-title">ТехноКапитал получил статус партнёра «Цифровой экономики Казахстана — 2030»</div>
+            <div class="news-desc">Министерство цифрового развития выбрало компанию для реализации трёх пилотных проектов e-government.</div>
+            <div class="news-meta"><span class="sent-badge sb-pos">✦ Позитивно</span><span style="font-size:0.72vh;color:var(--muted);">profit.kz</span></div>
+          </div>
+        </div>
+
+        <div class="news-item">
+          <div class="sentiment-dot s-neu"></div>
+          <div class="news-body">
+            <div class="news-source">Reuters Kazakhstan · 25 июн 2026, 18:00</div>
+            <div class="news-title">Kazakhstan fintech sector attracts record $340M investment in H1 2026 — TechnoCapital among leaders</div>
+            <div class="news-desc">Industry report highlights growing interest from regional investors and development banks in Kazakhstan's fintech ecosystem.</div>
+            <div class="news-meta"><span class="sent-badge sb-neu">◆ Нейтрально</span><span style="font-size:0.72vh;color:var(--muted);">reuters.com</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Announcements -->
+      <div class="panel" id="panel-announcements">
+        <div class="panel-title"><div class="dot"></div>Объявления</div>
+
+        <div class="ann-item ann-urgent">
+          <div class="ann-icon">🔴</div>
+          <div class="ann-content">
+            <div class="ann-title">Плановые технические работы на VPN-шлюзе</div>
+            <div class="ann-text">29 июня с 22:00 до 02:00 возможны перебои с доступом к корпоративной сети. Работайте локально.</div>
+            <div class="ann-time">ИТ-служба · 29.06.2026, 09:00</div>
+          </div>
+        </div>
+
+        <div class="ann-item ann-positive">
+          <div class="ann-icon">🟢</div>
+          <div class="ann-content">
+            <div class="ann-title">Выплата квартальных бонусов — 2 июля</div>
+            <div class="ann-text">Бонусы Q2 2026 будут перечислены 2 июля. Размер — согласно вашему KPI-рейтингу за апрель–июнь.</div>
+            <div class="ann-time">Бухгалтерия · 28.06.2026, 14:30</div>
+          </div>
+        </div>
+
+        <div class="ann-item ann-info">
+          <div class="ann-icon">🔵</div>
+          <div class="ann-content">
+            <div class="ann-title">Открытие нового офиса в Астане — 15 июля</div>
+            <div class="ann-text">Торжественное открытие регионального офиса в БЦ «Expo Tower». Трансляция онлайн на внутреннем портале.</div>
+            <div class="ann-time">PR-служба · 27.06.2026, 11:00</div>
+          </div>
+        </div>
+
+        <div class="ann-item ann-reminder">
+          <div class="ann-icon">🟡</div>
+          <div class="ann-content">
+            <div class="ann-title">Обязательный тренинг по кибербезопасности</div>
+            <div class="ann-text">Дедлайн прохождения — 5 июля. Курс «Основы ИБ 2026» доступен в Learning Portal. Обязателен для всех.</div>
+            <div class="ann-time">HR · 26.06.2026, 10:00</div>
+          </div>
+        </div>
+
+        <div class="ann-item ann-info">
+          <div class="ann-icon">🔵</div>
+          <div class="ann-content">
+            <div class="ann-title">Summer Party 2026 — регистрация открыта</div>
+            <div class="ann-text">Корпоративный летний праздник состоится 20 июля. Регистрация через HR-портал до 10 июля.</div>
+            <div class="ann-time">HR · 25.06.2026, 16:00</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /zone-b -->
+
+    <!-- ── ZONE C ── -->
+    <div class="zone" id="zone-c">
+
+      <!-- Strategy -->
+      <div class="panel" id="panel-strategy">
+        <div class="panel-title"><div class="dot"></div>Стратегия 2024–2027</div>
+
+        <div class="strategy-item">
+          <div class="strat-header">
+            <span class="strat-num">01</span>
+            <span class="strat-title">Цифровая трансформация</span>
+            <span class="strat-pct">78%</span>
+          </div>
+          <div class="strat-sub">100% цифровых сервисов к 2025 г.</div>
+          <div class="progress-bar"><div class="progress-fill pf-blue" style="width:78%"></div></div>
+        </div>
+
+        <div class="strategy-item">
+          <div class="strat-header">
+            <span class="strat-num">02</span>
+            <span class="strat-title">Региональная экспансия</span>
+            <span class="strat-pct">55%</span>
+          </div>
+          <div class="strat-sub">Узбекистан и Кыргызстан</div>
+          <div class="progress-bar"><div class="progress-fill pf-green" style="width:55%"></div></div>
+        </div>
+
+        <div class="strategy-item">
+          <div class="strat-header">
+            <span class="strat-num">03</span>
+            <span class="strat-title">Устойчивый рост</span>
+            <span class="strat-pct">70%</span>
+          </div>
+          <div class="strat-sub">Выручка 120 млрд ₸ к 2027 г.</div>
+          <div class="progress-bar"><div class="progress-fill pf-yellow" style="width:70%"></div></div>
+        </div>
+
+        <div class="strategy-item">
+          <div class="strat-header">
+            <span class="strat-num">04</span>
+            <span class="strat-title">ESG и устойчивость</span>
+            <span class="strat-pct">82%</span>
+          </div>
+          <div class="strat-sub">Углеродная нейтральность к 2026 г.</div>
+          <div class="progress-bar"><div class="progress-fill pf-purple" style="width:82%"></div></div>
+        </div>
+
+        <div class="panel-title" style="margin-top:1.2vh;"><div class="dot"></div>Динамика выручки, млрд ₸</div>
+        <div class="chart-wrap">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Onboarding -->
+      <div class="panel" id="panel-onboarding">
+        <div class="panel-title"><div class="dot"></div>Для новых сотрудников</div>
+
+        <div class="onboard-step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Оформление документов</div>
+            <div class="step-desc">HR-портал · первые 2 дня</div>
+          </div>
+        </div>
+        <div class="onboard-step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Рабочее место и доступы</div>
+            <div class="step-desc">ИТ-служба · каб. 204 · внутр. 102</div>
+          </div>
+        </div>
+        <div class="onboard-step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Ознакомительный тур</div>
+            <div class="step-desc">Экскурсия с HR · запись через портал</div>
+          </div>
+        </div>
+        <div class="onboard-step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Вводный тренинг онлайн</div>
+            <div class="step-desc">«Культура и ценности» · Learning Portal</div>
+          </div>
+        </div>
+        <div class="onboard-step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <div class="step-title">Welcome-встреча с командой</div>
+            <div class="step-desc">Каждую пятницу · 12:00 · перег. «Нур»</div>
+          </div>
+        </div>
+
+        <div class="contacts-grid">
+          <div class="contact-item"><span>HR: </span><strong>внутр. 101</strong></div>
+          <div class="contact-item"><span>ИТ: </span><strong>внутр. 102</strong></div>
+          <div class="contact-item"><span>Охрана: </span><strong>внутр. 100</strong></div>
+          <div class="contact-item"><span>Бухгалтерия: </span><strong>внутр. 103</strong></div>
+        </div>
+
+        <div class="section-divider" style="margin-top:0.8vh;"></div>
+        <div class="panel-title" style="margin-top:0.5vh;"><div class="dot"></div>Ближайшие события</div>
+
+        <div class="event-item">
+          <div class="event-name">🎉 Summer Party 2026</div>
+          <div class="event-countdown" id="cd-party">...</div>
+        </div>
+        <div class="event-item">
+          <div class="event-name">🏢 Открытие офиса в Астане</div>
+          <div class="event-countdown" id="cd-office">...</div>
+        </div>
+        <div class="event-item">
+          <div class="event-name">🎓 Тренинг по кибербезопасности</div>
+          <div class="event-countdown" id="cd-training">...</div>
+        </div>
+      </div>
+
+    </div><!-- /zone-c -->
+
+  </div><!-- /main -->
+
+  <!-- ══════════ TICKER ══════════ -->
+  <div id="ticker">
+    <div class="ticker-label">▶ ЛЕНТА</div>
+    <div class="ticker-track-wrap">
+      <div class="ticker-track" id="ticker-track">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ── CLOCK ──────────────────────────────────────────────
+const DAYS = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+  document.getElementById('date-str').textContent =
+    `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── COUNTDOWN ──────────────────────────────────────────
+function countdown(target) {
+  const diff = new Date(target) - new Date();
+  if (diff <= 0) return 'Сегодня!';
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  if (d > 0) return `через ${d} д. ${h} ч.`;
+  const mn = Math.floor((diff % 3600000) / 60000);
+  return `через ${h}ч ${mn}мин`;
+}
+function updateCountdowns() {
+  document.getElementById('cd-party').textContent    = countdown('2026-07-20T18:00:00');
+  document.getElementById('cd-office').textContent   = countdown('2026-07-15T10:00:00');
+  document.getElementById('cd-training').textContent = countdown('2026-07-05T23:59:00');
+}
+setInterval(updateCountdowns, 60000);
+updateCountdowns();
+
+// ── CHART ──────────────────────────────────────────────
+const ctx = document.getElementById('revenueChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25','Q1\'26','Q2\'26'],
+    datasets: [{
+      data: [18.2, 19.5, 21.0, 23.4, 24.8, 26.1, 28.3, 31.0, 32.5, 34.1],
+      backgroundColor: (ctx) => {
+        const i = ctx.dataIndex;
+        const last = i === 9;
+        return last ? 'rgba(42,120,214,0.9)' : 'rgba(42,120,214,0.35)';
+      },
+      borderColor: 'rgba(42,120,214,0.8)',
+      borderWidth: 1,
+      borderRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      backgroundColor: '#0d1526',
+      borderColor: 'rgba(42,120,214,0.4)', borderWidth: 1,
+      titleColor: '#e8eaf0', bodyColor: '#c0cce0',
+      callbacks: { label: (ctx) => ` ${ctx.parsed.y} млрд ₸` }
+    }},
+    scales: {
+      x: { grid: { color: 'rgba(42,120,214,0.08)' }, ticks: { color: '#5a7ab0', font: { size: 9 } } },
+      y: { grid: { color: 'rgba(42,120,214,0.08)' }, ticks: { color: '#5a7ab0', font: { size: 9 }, callback: v => v + ' млрд' }, beginAtZero: false }
+    }
+  }
+});
+
+// ── TICKER ─────────────────────────────────────────────
+const tickerItems = [
+  { icon: '📅', text: 'Summer Party 2026 — 20 июля, 18:00 · регистрация в HR-портале до 10 июля' },
+  { icon: '💰', text: 'TKAP · KASE: 2 891 ₸ · +1.8% · Объём торгов: 142 млн ₸' },
+  { icon: '🏢', text: 'Открытие офиса в Астане — 15 июля, БЦ «Expo Tower»' },
+  { icon: '📊', text: 'Выручка Q2 2026: 34.1 млрд ₸ · +12.3% к Q2 2025' },
+  { icon: '🎓', text: 'Дедлайн тренинга по кибербезопасности — 5 июля · Learning Portal' },
+  { icon: '🤝', text: 'Партнёрство с Министерством цифрового развития РК подписано' },
+  { icon: '🌍', text: 'Новый офис в Ташкенте открывается в августе 2026' },
+  { icon: '🏆', text: 'Сотрудников месяца поздравляем: Санжар Жаксыбеков, Айдана Кенжебаева!' },
+  { icon: '💳', text: 'Выплата квартальных бонусов Q2 — 2 июля' },
+  { icon: '📈', text: 'NPS сотрудников: 74 балла · рост на 6 пунктов с начала года' },
+];
+
+function buildTicker() {
+  const track = document.getElementById('ticker-track');
+  const allItems = [...tickerItems, ...tickerItems]; // дублируем для бесшовной прокрутки
+  track.innerHTML = allItems.map(item =>
+    `<span class="ticker-item"><span class="t-icon">${item.icon}</span>${item.text}<span class="t-sep">·</span></span>`
+  ).join('');
+}
+buildTicker();
+
+// ── KPI ANIMATION ───────────────────────────────────────
+function animateCounter(el, end, suffix, decimals = 0) {
+  const start = 0;
+  const duration = 2000;
+  const startTime = performance.now();
+  function step(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const value = start + (end - start) * ease;
+    el.textContent = decimals > 0
+      ? value.toFixed(decimals).replace('.', ',') + suffix
+      : Math.round(value).toLocaleString('ru') + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    animateCounter(document.getElementById('kpi-emp'), 2847, '');
+    animateCounter(document.getElementById('kpi-rev'), 84.3, ' млрд ₸', 1);
+    animateCounter(document.getElementById('kpi-proj'), 127, '');
+    animateCounter(document.getElementById('kpi-nps'), 74, '');
+  }, 300);
+});
+</script>
+</body>
+</html>
